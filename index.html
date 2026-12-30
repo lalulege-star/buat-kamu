@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>Buat Kamu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Quicksand:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Quicksand", system-ui, -apple-system, sans-serif;
+        color: #6b4356;
+        background:
+          radial-gradient(ellipse 90% 55% at 50% -10%, #ffe3ee 0%, transparent 60%),
+          radial-gradient(ellipse 70% 45% at 85% 105%, #ffe9d9 0%, transparent 60%),
+          linear-gradient(180deg, #fff6f1 0%, #ffeef4 55%, #ffe3ee 100%);
+        overflow: hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* soft vignette so the envelope feels like it sits in a spotlight */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse 75% 62% at 50% 46%, transparent 55%, rgba(214, 130, 170, .14) 100%);
+        transition: opacity 2s ease;
+      }
+      body.opened::before { opacity: .45; }
+
+      /* ---------- falling sakura petals, two depth layers ---------- */
+      #petals-back, #petals, #burst {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #petals-back { z-index: 2; }
+      #petals { z-index: 4; }
+      #burst { z-index: 6; }
+      .petal {
+        position: absolute;
+        top: -6vh;
+        border-radius: 90% 4% 90% 4%;
+        background: linear-gradient(135deg, #ffd3e4, #ffb7d1);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .petal.pale { background: linear-gradient(135deg, #ffe7f0, #ffd0e2); }
+      .petal.deep { background: linear-gradient(135deg, #ffb7d1, #f78fb8); }
+      .petal.far { filter: blur(1.2px); }
+      body.petals .petal {
+        animation: fall linear infinite;
+      }
+      @keyframes fall {
+        0%   { transform: translate3d(0, -6vh, 0) rotate(0deg); opacity: 0; }
+        8%   { opacity: var(--peak, .9); }
+        50%  { transform: translate3d(var(--sway), 52vh, 0) rotate(210deg); }
+        92%  { opacity: calc(var(--peak, .9) * .92); }
+        100% { transform: translate3d(calc(var(--sway) * -0.6), 108vh, 0) rotate(400deg); opacity: 0; }
+      }
+
+      /* ---------- tiny four-point sparkles (cover + card) ---------- */
+      .sparkle {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        background: linear-gradient(180deg, #fff3c9, #f6c177);
+        clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+        opacity: 0;
+        pointer-events: none;
+        animation: twinkle 2.6s ease-in-out infinite;
+      }
+      .sparkle.pink { background: linear-gradient(180deg, #ffe3ee, #f78fb8); }
+      @keyframes twinkle {
+        0%, 100% { opacity: 0; transform: scale(.45) rotate(0deg); }
+        50% { opacity: .95; transform: scale(1) rotate(24deg); }
+      }
+
+      /* ---------- sakura lake along the bottom ---------- */
+      #lake {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: min(40vh, 380px);
+        z-index: 1;
+        pointer-events: none;
+        overflow: hidden;
+        opacity: 0;
+        transform: translateY(52px);
+        transition: opacity 2.4s ease, transform 2.4s cubic-bezier(.25, .9, .3, 1);
+      }
+      body.lake #lake {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      #lake svg { display: block; width: 100%; height: 100%; position: relative; z-index: 0; }
+      #lake .ripple {
+        transform-origin: center;
+        transform-box: fill-box;
+        animation: ripple 5s ease-in-out infinite;
+      }
+      @keyframes ripple {
+        0%, 100% { transform: scaleX(1); opacity: .45; }
+        50% { transform: scaleX(1.35); opacity: .15; }
+      }
+      #lake .reflection {
+        animation: shimmer 7s ease-in-out infinite;
+      }
+      @keyframes shimmer {
+        0%, 100% { transform: translate(0, 316px) scale(1, -1) skewX(0deg); }
+        50% { transform: translate(7px, 316px) scale(1, -1) skewX(1.6deg); }
+      }
+      #lake .reflection2 {
+        animation: shimmer2 8s ease-in-out infinite;
+      }
+      @keyframes shimmer2 {
+        0%, 100% { transform: translate(430px, 278px) scale(.62, -.62) skewX(0deg); }
+        50% { transform: translate(436px, 278px) scale(.62, -.62) skewX(1.6deg); }
+      }
+      #lake .drift {
+        animation: drift 9s ease-in-out infinite;
+      }
+      @keyframes drift {
+        0%, 100% { transform: translateX(0); }
+        50% { transform: translateX(16px); }
+      }
+      #lake .lightpath {
+        transform-origin: center;
+        transform-box: fill-box;
+        animation: lightpath 6s ease-in-out infinite;
+      }
+      @keyframes lightpath {
+        0%, 100% { transform: scaleX(1); opacity: .16; }
+        50% { transform: scaleX(1.22); opacity: .3; }
+      }
+      #lake .wspark {
+        transform-origin: center;
+        transform-box: fill-box;
+        animation: wspark 2.8s ease-in-out infinite;
+      }
+      @keyframes wspark {
+        0%, 100% { transform: scale(.4); opacity: 0; }
+        50% { transform: scale(1); opacity: .95; }
+      }
+      /* ripple + sparkles where the lake is tapped */
+      .touch-ripple {
+        position: absolute;
+        z-index: 2;
+        width: 18px;
+        height: 8px;
+        border: 2px solid rgba(255, 255, 255, .95);
+        border-radius: 50%;
+        pointer-events: none;
+        transform: translate(-50%, -50%);
+        animation: touchRipple 1.6s cubic-bezier(.2, .7, .3, 1) forwards;
+      }
+      .touch-ripple.second { animation-delay: .22s; }
+      @keyframes touchRipple {
+        0% { transform: translate(-50%, -50%) scale(.5); opacity: .95; }
+        100% { transform: translate(-50%, -50%) scale(11, 6.5); opacity: 0; }
+      }
+      .lake-spark {
+        position: absolute;
+        z-index: 2;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #fff7e8;
+        box-shadow: 0 0 8px 2px rgba(255, 231, 190, .8);
+        pointer-events: none;
+        animation: lakeSpark 1.1s ease-out forwards;
+      }
+      @keyframes lakeSpark {
+        0% { transform: translate(-50%, -50%) scale(.5); opacity: 1; }
+        100% { transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1.15); opacity: 0; }
+      }
+
+      main {
+        position: relative;
+        z-index: 3;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 20px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        pointer-events: none;
+      }
+      .stage {
+        width: 100%;
+        max-width: 430px;
+        display: grid;
+        justify-items: center;
+      }
+      .stage > section { grid-area: 1 / 1; width: 100%; }
+
+      /* ---------- sealed cover ---------- */
+      #cover {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        pointer-events: none;
+        transition: opacity 1.2s ease, transform 1.2s ease;
+      }
+      body.opened #cover {
+        opacity: 0;
+        transform: translateY(-38px) scale(.94);
+      }
+      body.opened .envelope-btn,
+      body.opened .tap-hint { pointer-events: none; }
+      #cover .sparkle { transition: opacity .8s ease; }
+      body.opening #cover .sparkle { animation: none; opacity: 0; }
+      .whisper {
+        margin: 0 0 6px;
+        font-size: .82rem;
+        font-weight: 700;
+        letter-spacing: .22em;
+        text-transform: uppercase;
+        color: #c98aa5;
+      }
+      .cover-title {
+        margin: 0 0 34px;
+        font-family: "Caveat", cursive;
+        font-size: clamp(2.4rem, 11vw, 3.2rem);
+        font-weight: 700;
+        line-height: 1.05;
+        color: #8a4a66;
+        text-shadow: 0 2px 18px rgba(255, 214, 231, .9);
+      }
+
+      .envelope-btn {
+        appearance: none;
+        border: 0;
+        background: none;
+        padding: 10px;
+        cursor: pointer;
+        min-height: 44px;
+        font: inherit;
+        border-radius: 24px;
+        pointer-events: auto;
+      }
+      .envelope-btn:focus-visible {
+        outline: 3px solid #e58bb1;
+        outline-offset: 4px;
+      }
+      .envelope {
+        display: block;
+        position: relative;
+        width: min(300px, 78vw);
+        margin: 0 auto;
+        aspect-ratio: 300 / 205;
+        filter: drop-shadow(0 22px 28px rgba(190, 105, 145, .28));
+        animation: bob 3.2s ease-in-out infinite;
+        transition: transform 1.1s cubic-bezier(.3, .9, .3, 1);
+      }
+      @keyframes bob {
+        0%, 100% { transform: translateY(0) rotate(-.6deg); }
+        50% { transform: translateY(-9px) rotate(.6deg); }
+      }
+      body.opening .envelope {
+        animation: none;
+        transform: translateY(-4px) scale(1.045);
+      }
+      /* soft light breathing behind the envelope */
+      .envelope::before {
+        content: "";
+        position: absolute;
+        inset: -46px -38px;
+        z-index: 0;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(255, 205, 226, .95) 0%, rgba(255, 224, 238, .45) 48%, transparent 72%);
+        animation: glowBreath 3.2s ease-in-out infinite;
+        pointer-events: none;
+      }
+      @keyframes glowBreath {
+        0%, 100% { opacity: .55; transform: scale(.94); }
+        50% { opacity: 1; transform: scale(1.05); }
+      }
+      body.opening .envelope::before { animation: none; opacity: 1; transform: scale(1.18); transition: opacity 1s ease, transform 1.4s ease; }
+      .env-back {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: 14px;
+        background: linear-gradient(160deg, #ffd9e8, #ffc2da);
+      }
+      .env-letter {
+        position: absolute;
+        left: 6%;
+        right: 6%;
+        top: 5%;
+        height: 88%;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #fffdf9, #fff3e6);
+        box-shadow: inset 0 0 0 1px #f6ddc9, 0 -6px 22px rgba(255, 214, 231, .8);
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 12%;
+        transition: transform 1.9s cubic-bezier(.3, .9, .3, 1) 1.5s;
+        z-index: 1;
+      }
+      .env-letter span {
+        font-family: "Caveat", cursive;
+        font-size: 1.5rem;
+        color: #d98bb0;
+        opacity: 0;
+        transition: opacity .9s ease 2.4s;
+      }
+      body.opening .env-letter span { opacity: 1; }
+      body.opening .env-letter { transform: translateY(-52%); }
+      .env-front {
+        position: absolute;
+        inset: 0;
+        border-radius: 14px;
+        background:
+          linear-gradient(115deg, transparent 49.6%, rgba(214, 130, 170, .35) 50%, transparent 50.4%),
+          linear-gradient(-115deg, transparent 49.6%, rgba(214, 130, 170, .35) 50%, transparent 50.4%),
+          linear-gradient(180deg, #ffc9dd 0%, #ffb3d0 100%);
+        clip-path: polygon(0 34%, 50% 68%, 100% 34%, 100% 100%, 0 100%);
+        z-index: 2;
+      }
+      .env-flap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 52%;
+        background: linear-gradient(180deg, #ffbcd6, #ffa8c9);
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
+        transform-origin: top center;
+        transition: transform 1.6s cubic-bezier(.4, .1, .3, 1) .55s;
+        z-index: 3;
+      }
+      body.opening .env-flap {
+        transform: rotateX(178deg);
+        z-index: 0;
+      }
+      .seal {
+        position: absolute;
+        left: 50%;
+        top: 47%;
+        transform: translate(-50%, -50%);
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #f78fb8, #e55d94 72%);
+        box-shadow: 0 6px 14px rgba(190, 70, 125, .35), 0 0 26px 6px rgba(247, 143, 184, .55), inset 0 0 0 3px rgba(255, 255, 255, .35);
+        display: grid;
+        place-items: center;
+        z-index: 4;
+        animation: sealBeat 1.9s ease-in-out infinite;
+        transition: opacity .7s ease, transform .7s ease;
+      }
+      @keyframes sealBeat {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); }
+        12% { transform: translate(-50%, -50%) scale(1.09); }
+        24% { transform: translate(-50%, -50%) scale(1); }
+        36% { transform: translate(-50%, -50%) scale(1.06); }
+        52% { transform: translate(-50%, -50%) scale(1); }
+      }
+      .seal::before {
+        content: "";
+        position: absolute;
+        inset: -7px;
+        border-radius: 50%;
+        border: 2px solid rgba(247, 143, 184, .65);
+        animation: ringPulse 1.9s ease-out infinite;
+        pointer-events: none;
+      }
+      @keyframes ringPulse {
+        0% { transform: scale(.82); opacity: .9; }
+        70%, 100% { transform: scale(1.5); opacity: 0; }
+      }
+      body.opening .seal {
+        animation: none;
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.45) rotate(-14deg);
+      }
+      body.opening .seal::before { display: none; }
+      .seal svg { width: 30px; height: 30px; }
+
+      .tap-hint {
+        margin: 30px 0 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 13px 24px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .78);
+        box-shadow: 0 8px 20px rgba(205, 120, 165, .22), inset 0 0 0 1px #ffd3e4;
+        font-weight: 700;
+        font-size: 1rem;
+        color: #a44f76;
+        cursor: pointer;
+        pointer-events: auto;
+        animation: pulse 2.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.045); }
+      }
+      .tap-hint .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ef7fae;
+        animation: blink 1.6s ease-in-out infinite;
+      }
+      @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+      /* ---------- the card ---------- */
+      #card {
+        opacity: 0;
+        transform: translateY(56px) scale(.93);
+        pointer-events: none;
+        transition: opacity 1.4s ease, transform 1.4s cubic-bezier(.25, .9, .3, 1.08);
+      }
+      body.opened #card {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      .card-inner {
+        position: relative;
+        background:
+          radial-gradient(ellipse 90% 46% at 50% -6%, #ffe9f2 0%, transparent 62%),
+          linear-gradient(180deg, #fffdf9 0%, #fff7ec 100%);
+        border-radius: 28px;
+        padding: 34px 30px 30px;
+        text-align: center;
+        box-shadow:
+          0 30px 55px rgba(190, 105, 145, .3),
+          0 0 0 6px rgba(255, 255, 255, .35),
+          inset 0 0 0 1px #f9e2cf;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      body.opened .card-inner { pointer-events: auto; cursor: pointer; }
+      .card-inner::before {
+        content: "";
+        position: absolute;
+        inset: 10px;
+        border: 1.5px dashed #f4bfd4;
+        border-radius: 20px;
+        pointer-events: none;
+      }
+      /* one soft sheen sweeping across the card at the celebration */
+      .card-inner::after {
+        content: "";
+        position: absolute;
+        top: -20%;
+        bottom: -20%;
+        left: 0;
+        width: 46%;
+        background: linear-gradient(100deg, transparent, rgba(255, 231, 242, .75), transparent);
+        transform: translateX(-160%) skewX(-14deg);
+        pointer-events: none;
+        z-index: 2;
+      }
+      body.celebrate .card-inner::after {
+        animation: sheen 2.4s ease .25s forwards;
+      }
+      @keyframes sheen {
+        to { transform: translateX(320%) skewX(-14deg); }
+      }
+      .card-sparkle { z-index: 3; animation: none; }
+      body.celebrate .card-sparkle { animation: twinkle 2.4s ease-in-out infinite; }
+      .corner {
+        position: absolute;
+        width: 92px;
+        height: 92px;
+        opacity: .85;
+        pointer-events: none;
+      }
+      .corner.tl { top: -18px; left: -18px; transform: rotate(-12deg); }
+      .corner.br { bottom: -18px; right: -18px; transform: rotate(168deg); }
+
+      .card h1 {
+        margin: 4px 0 2px;
+        font-family: "Caveat", cursive;
+        font-size: clamp(2.15rem, 9.5vw, 2.75rem);
+        font-weight: 700;
+        line-height: 1.12;
+        color: #8a4a66;
+      }
+      /* the title is "written" left to right, like handwriting */
+      .card h1.reveal {
+        transform: none;
+        filter: none;
+        clip-path: inset(-8% 102% -14% -2%);
+        transition: opacity .5s ease, clip-path 2s cubic-bezier(.45, .05, .35, 1), visibility 0s linear 2s;
+      }
+      .card h1.reveal.show {
+        clip-path: inset(-8% -2% -14% -2%);
+        transition: opacity .5s ease, clip-path 2s cubic-bezier(.45, .05, .35, 1), visibility 0s;
+      }
+      .flourish {
+        display: block;
+        width: 184px;
+        height: 16px;
+        margin: 0 auto 12px;
+      }
+      .flourish .fl-line {
+        fill: none;
+        stroke: #efa9c6;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-dasharray: 200;
+        stroke-dashoffset: 200;
+      }
+      .flourish.show .fl-line { animation: drawLine 1.25s ease forwards; }
+      @keyframes drawLine { to { stroke-dashoffset: 0; } }
+      .flourish .fl-heart {
+        fill: #ef7fae;
+        opacity: 0;
+        transform-origin: center;
+        transform-box: fill-box;
+      }
+      .flourish.show .fl-heart { animation: heartPop .65s cubic-bezier(.3, 1.6, .5, 1) .85s forwards; }
+      @keyframes heartPop {
+        0% { opacity: 0; transform: scale(.2); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      .card p {
+        margin: 0 auto;
+        max-width: 32ch;
+        font-size: 1.06rem;
+        font-weight: 600;
+        line-height: 1.65;
+        color: #7a5568;
+      }
+      .card .punchline {
+        margin-top: 16px;
+        font-family: "Caveat", cursive;
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #d95f96;
+      }
+      .card .punchline.reveal.show {
+        text-shadow: 0 2px 16px rgba(247, 143, 184, .55);
+      }
+      .card .sign {
+        margin-top: 20px;
+        font-size: .95rem;
+        font-weight: 700;
+        color: #b07a94;
+      }
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 18px auto 0;
+        width: 62%;
+        color: #efa9c6;
+        font-size: .8rem;
+      }
+      .divider::before, .divider::after {
+        content: "";
+        flex: 1;
+        height: 1.5px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, transparent, #f4bfd4, transparent);
+      }
+
+      /* ---------- staged reveal: one piece at a time ---------- */
+      .reveal {
+        opacity: 0;
+        transform: translateY(16px);
+        filter: blur(5px);
+        visibility: hidden;
+        transition: opacity 1.1s ease, transform 1.1s cubic-bezier(.25, .9, .3, 1), filter 1.1s ease, visibility 0s linear 1.1s;
+      }
+      .reveal.show {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+        visibility: visible;
+        transition: opacity 1.1s ease, transform 1.1s cubic-bezier(.25, .9, .3, 1), filter 1.1s ease, visibility 0s;
+      }
+      .card .line { display: block; }
+      .card .punchline.reveal { transform: translateY(16px) scale(.94); }
+      .card .punchline.reveal.show { transform: translateY(0) scale(1); }
+
+      .replay-btn {
+        appearance: none;
+        margin-top: 22px;
+        padding: 10px 20px;
+        min-height: 44px;
+        border: 1.5px solid #f4bfd4;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .85);
+        font: inherit;
+        font-size: .92rem;
+        font-weight: 700;
+        color: #a44f76;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(205, 120, 165, .18);
+      }
+      .replay-btn:focus-visible {
+        outline: 3px solid #e58bb1;
+        outline-offset: 3px;
+      }
+      .replay-btn:active { transform: scale(.97); }
+
+      /* ---------- finale burst + petals from tapping the card ---------- */
+      .burst-p {
+        position: absolute;
+        pointer-events: none;
+        will-change: transform, opacity;
+        animation: burstFly var(--dur, 2.6s) cubic-bezier(.15, .8, .35, 1) forwards;
+      }
+      .burst-p.petal-shape { border-radius: 90% 4% 90% 4%; }
+      .burst-p.dot-shape { border-radius: 50%; }
+      .burst-p.star-shape {
+        clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+      }
+      @keyframes burstFly {
+        0% { transform: translate(-50%, -50%) scale(.4) rotate(0deg); opacity: 0; }
+        12% { opacity: 1; }
+        55% { transform: translate(calc(-50% + var(--mx)), calc(-50% + var(--my))) scale(1) rotate(calc(var(--rot) * .6)); opacity: 1; }
+        100% { transform: translate(calc(-50% + var(--ex)), calc(-50% + var(--ey))) scale(.92) rotate(var(--rot)); opacity: 0; }
+      }
+      .tap-petal {
+        position: absolute;
+        border-radius: 90% 4% 90% 4%;
+        pointer-events: none;
+        will-change: transform, opacity;
+        animation: tapFall 2.4s cubic-bezier(.3, .6, .4, 1) forwards;
+      }
+      @keyframes tapFall {
+        0% { transform: translate(-50%, -50%) rotate(0deg) scale(.6); opacity: 0; }
+        14% { opacity: .95; }
+        55% { transform: translate(calc(-50% + var(--sway)), calc(-50% + var(--drop) * .55)) rotate(calc(var(--rot) * .6)) scale(1); }
+        100% { transform: translate(calc(-50% + var(--sway) * -.5), calc(-50% + var(--drop))) rotate(var(--rot)) scale(.95); opacity: 0; }
+      }
+
+      @media (min-width: 720px) {
+        .stage { max-width: 470px; }
+        .card-inner { padding: 42px 44px 36px; }
+      }
+      @media (max-height: 640px) {
+        .cover-title { margin-bottom: 20px; }
+        .envelope { width: min(258px, 72vw); }
+        .tap-hint { margin-top: 20px; }
+        .card-inner { padding: 24px 26px 22px; }
+        .card h1 { font-size: 2rem; }
+        .card p { font-size: 1rem; line-height: 1.55; }
+        .card .punchline { font-size: 1.45rem; margin-top: 12px; }
+        .card .sign { margin-top: 14px; }
+        .replay-btn { margin-top: 16px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .envelope, .envelope::before, .seal, .seal::before, .tap-hint, .tap-hint .dot,
+        .sparkle, body.celebrate .card-sparkle,
+        #lake .ripple, #lake .reflection, #lake .reflection2, #lake .drift,
+        #lake .lightpath, #lake .wspark { animation: none; }
+        body.petals .petal { animation: none; opacity: 0; }
+        #cover, #card, .env-flap, .env-letter, .env-letter span, .seal,
+        .reveal, .reveal.show, .card h1.reveal, .card h1.reveal.show, #lake {
+          transition-duration: .01s; transition-delay: 0s;
+        }
+        .flourish .fl-line { stroke-dashoffset: 0; }
+        .flourish.show .fl-line, .flourish.show .fl-heart { animation: none; }
+        .flourish.show .fl-heart { opacity: 1; }
+        body.celebrate .card-sparkle { opacity: .85; }
+        body.celebrate .card-inner::after { animation: none; }
+        .burst-p, .tap-petal, .touch-ripple, .lake-spark { animation-duration: .01s; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="petals-back" aria-hidden="true"></div>
+
+    <!-- Sakura lake: fades in behind the card during the staged reveal.
+         Tapping it sends a ripple across the water. -->
+    <div id="lake" aria-hidden="true">
+      <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" focusable="false">
+        <defs>
+          <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd9e8" />
+            <stop offset=".35" stop-color="#f9c3da" />
+            <stop offset="1" stop-color="#e79ec2" />
+          </linearGradient>
+          <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#fff3d6" stop-opacity=".95" />
+            <stop offset=".55" stop-color="#ffe9f2" stop-opacity=".45" />
+            <stop offset="1" stop-color="#ffe9f2" stop-opacity="0" />
+          </radialGradient>
+          <filter id="soften" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" />
+          </filter>
+          <path id="spark4" d="M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z" />
+          <g id="sakuraTree">
+            <path d="M213 158 C207 118 203 96 191 70 M213 158 C219 122 229 100 247 82 M207 112 C191 100 175 94 157 92 M221 108 C237 96 253 90 271 90"
+                  fill="none" stroke="#8a5a6b" stroke-width="9" stroke-linecap="round" />
+            <g>
+              <circle cx="157" cy="78" r="34" fill="#ffc9dd" />
+              <circle cx="199" cy="52" r="42" fill="#ffb7d1" />
+              <circle cx="245" cy="66" r="38" fill="#ffc9dd" />
+              <circle cx="277" cy="92" r="27" fill="#ffd9e8" />
+              <circle cx="179" cy="94" r="28" fill="#ffd9e8" />
+              <circle cx="221" cy="88" r="30" fill="#f79ec2" opacity=".75" />
+              <circle cx="199" cy="40" r="16" fill="#ffe3ee" />
+              <circle cx="253" cy="50" r="14" fill="#ffe3ee" />
+              <g fill="#fff0f6">
+                <circle cx="172" cy="66" r="4" /><circle cx="214" cy="44" r="4.5" />
+                <circle cx="248" cy="78" r="4" /><circle cx="196" cy="84" r="3.6" />
+                <circle cx="232" cy="60" r="3.4" /><circle cx="158" cy="90" r="3.2" />
+              </g>
+              <g fill="#f78fb8" opacity=".8">
+                <circle cx="188" cy="58" r="3.4" /><circle cx="226" cy="76" r="3.6" />
+                <circle cx="262" cy="60" r="3.2" /><circle cx="206" cy="96" r="3" />
+              </g>
+            </g>
+          </g>
+        </defs>
+
+        <!-- distant hills and a soft moon -->
+        <path d="M0 158 Q140 104 320 140 Q470 168 620 132 Q720 108 800 136 L800 168 L0 168 Z" fill="#eec3d6" opacity=".45" />
+        <path d="M0 164 Q200 126 420 152 Q640 176 800 148 L800 176 L0 176 Z" fill="#e5aec9" opacity=".4" />
+        <circle cx="578" cy="56" r="58" fill="url(#moonGlow)" />
+        <circle cx="578" cy="56" r="25" fill="#fff7e8" />
+        <circle cx="569" cy="49" r="4.5" fill="#f6e3c8" opacity=".8" />
+        <circle cx="586" cy="64" r="3.4" fill="#f6e3c8" opacity=".7" />
+
+        <!-- water -->
+        <rect x="0" y="156" width="800" height="144" fill="url(#water)" />
+        <ellipse cx="400" cy="158" rx="460" ry="14" fill="#fff0f6" opacity=".65" />
+        <ellipse class="lightpath" cx="578" cy="228" rx="44" ry="64" fill="#fff7e8" filter="url(#soften)" />
+        <ellipse class="ripple" cx="578" cy="192" rx="26" ry="6" fill="#fff7e8" opacity=".5" filter="url(#soften)" />
+
+        <!-- reflections of both trees, softened and rippling -->
+        <use href="#sakuraTree" class="reflection" opacity=".34" filter="url(#soften)" />
+        <use href="#sakuraTree" class="reflection2" opacity=".3" filter="url(#soften)" />
+
+        <!-- ripples -->
+        <g fill="none" stroke="#ffffff" stroke-width="2.5">
+          <ellipse class="ripple" cx="230" cy="196" rx="52" ry="6" />
+          <ellipse class="ripple" cx="208" cy="228" rx="76" ry="8" style="animation-delay:1.4s" />
+          <ellipse class="ripple" cx="430" cy="212" rx="64" ry="7" style="animation-delay:.7s" />
+          <ellipse class="ripple" cx="640" cy="192" rx="46" ry="5" style="animation-delay:2.1s" />
+          <ellipse class="ripple" cx="700" cy="246" rx="84" ry="9" style="animation-delay:1s" />
+          <ellipse class="ripple" cx="340" cy="262" rx="58" ry="7" style="animation-delay:2.8s" />
+          <ellipse class="ripple" cx="520" cy="272" rx="70" ry="8" style="animation-delay:1.9s" />
+        </g>
+
+        <!-- petals resting on the surface -->
+        <g class="drift" fill="#ffb7d1">
+          <ellipse cx="280" cy="206" rx="9" ry="4.5" transform="rotate(-18 280 206)" />
+          <ellipse cx="330" cy="238" rx="11" ry="5" transform="rotate(14 330 238)" opacity=".85" />
+          <ellipse cx="486" cy="196" rx="8" ry="4" transform="rotate(-10 486 196)" opacity=".8" />
+          <ellipse cx="560" cy="232" rx="10" ry="5" transform="rotate(20 560 232)" />
+          <ellipse cx="150" cy="252" rx="11" ry="5" transform="rotate(-14 150 252)" opacity=".9" />
+          <ellipse cx="742" cy="214" rx="9" ry="4.5" transform="rotate(12 742 214)" opacity=".85" />
+          <ellipse cx="392" cy="274" rx="12" ry="5.5" transform="rotate(-8 392 274)" opacity=".75" />
+          <ellipse cx="640" cy="272" rx="10" ry="5" transform="rotate(16 640 272)" opacity=".8" />
+        </g>
+
+        <!-- light sparkling on the water -->
+        <g fill="#fff7e8">
+          <g transform="translate(548 206)"><use href="#spark4" class="wspark" /></g>
+          <g transform="translate(606 226) scale(.8)"><use href="#spark4" class="wspark" style="animation-delay:.7s" /></g>
+          <g transform="translate(572 252) scale(1.15)"><use href="#spark4" class="wspark" style="animation-delay:1.3s" /></g>
+          <g transform="translate(300 218) scale(.75)"><use href="#spark4" class="wspark" style="animation-delay:.4s" fill="#ffe3ee" /></g>
+          <g transform="translate(452 242) scale(.85)"><use href="#spark4" class="wspark" style="animation-delay:1.8s" fill="#ffe3ee" /></g>
+          <g transform="translate(688 262) scale(.9)"><use href="#spark4" class="wspark" style="animation-delay:2.2s" /></g>
+          <g transform="translate(196 272) scale(.8)"><use href="#spark4" class="wspark" style="animation-delay:1s" fill="#ffe3ee" /></g>
+        </g>
+
+        <!-- near banks and the trees themselves -->
+        <path d="M0 168 Q150 140 330 162 L330 178 Q140 158 0 184 Z" fill="#f6c9d8" opacity=".9" />
+        <ellipse cx="562" cy="152" rx="96" ry="13" fill="#f6c9d8" opacity=".85" />
+        <g stroke="#a9bd97" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".85">
+          <path d="M196 164 q-3 -12 -8 -16 M202 165 q0 -13 4 -18 M208 164 q3 -11 9 -15" />
+          <path d="M540 156 q-3 -10 -7 -14 M546 157 q0 -11 4 -15" />
+        </g>
+        <use href="#sakuraTree" />
+        <use href="#sakuraTree" transform="translate(430 38) scale(.62)" />
+      </svg>
+    </div>
+
+    <main>
+      <div class="stage">
+        <!-- Sealed cover: nothing of the message shows yet -->
+        <section id="cover" aria-label="Amplop tertutup">
+          <span class="sparkle" style="top:16%;left:8%;animation-delay:.2s" aria-hidden="true"></span>
+          <span class="sparkle pink" style="top:26%;right:6%;width:12px;height:12px;animation-delay:1.1s" aria-hidden="true"></span>
+          <span class="sparkle pink" style="top:58%;left:3%;width:11px;height:11px;animation-delay:1.7s" aria-hidden="true"></span>
+          <span class="sparkle" style="top:66%;right:9%;animation-delay:.6s" aria-hidden="true"></span>
+          <span class="sparkle" style="top:8%;right:20%;width:11px;height:11px;animation-delay:2s" aria-hidden="true"></span>
+
+          <p class="whisper">Psst…</p>
+          <h1 class="cover-title">Ada sesuatu<br />buat kamu</h1>
+
+          <button class="envelope-btn" id="openBtn" type="button" aria-expanded="false" aria-controls="card" aria-label="Ketuk untuk membuka amplop">
+            <span class="envelope" aria-hidden="true">
+              <span class="env-back"></span>
+              <span class="env-letter"><span>buat kamu ♡</span></span>
+              <span class="env-front"></span>
+              <span class="env-flap"></span>
+              <span class="seal">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 20.5C7 16.6 3.6 13.3 3.6 9.6 3.6 7 5.6 5 8.1 5c1.6 0 3.1.9 3.9 2.2C12.8 5.9 14.3 5 15.9 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.4 7-8.4 10.9Z" fill="#fff5f9"/>
+                </svg>
+              </span>
+            </span>
+          </button>
+
+          <p class="tap-hint" id="tapHint"><span class="dot" aria-hidden="true"></span>Ketuk untuk buka</p>
+        </section>
+
+        <!-- The card, revealed after the tap -->
+        <section id="card" class="card" aria-hidden="true" aria-live="polite">
+          <div class="card-inner" id="cardInner">
+            <svg class="corner tl" viewBox="0 0 100 100" aria-hidden="true">
+              <g fill="#ffc9dd">
+                <ellipse cx="30" cy="22" rx="17" ry="11" transform="rotate(-30 30 22)"/>
+                <ellipse cx="58" cy="34" rx="14" ry="9" transform="rotate(18 58 34)"/>
+                <ellipse cx="24" cy="52" rx="13" ry="8" transform="rotate(42 24 52)"/>
+                <ellipse cx="66" cy="12" rx="11" ry="7" transform="rotate(-8 66 12)"/>
+              </g>
+              <g fill="#f79ec2">
+                <circle cx="31" cy="23" r="3.4"/><circle cx="58" cy="35" r="2.8"/><circle cx="25" cy="52" r="2.5"/>
+              </g>
+            </svg>
+            <svg class="corner br" viewBox="0 0 100 100" aria-hidden="true">
+              <g fill="#ffc9dd">
+                <ellipse cx="30" cy="22" rx="17" ry="11" transform="rotate(-30 30 22)"/>
+                <ellipse cx="58" cy="34" rx="14" ry="9" transform="rotate(18 58 34)"/>
+                <ellipse cx="24" cy="52" rx="13" ry="8" transform="rotate(42 24 52)"/>
+                <ellipse cx="66" cy="12" rx="11" ry="7" transform="rotate(-8 66 12)"/>
+              </g>
+              <g fill="#f79ec2">
+                <circle cx="31" cy="23" r="3.4"/><circle cx="58" cy="35" r="2.8"/><circle cx="25" cy="52" r="2.5"/>
+              </g>
+            </svg>
+            <span class="sparkle card-sparkle" style="top:26px;left:34px" aria-hidden="true"></span>
+            <span class="sparkle pink card-sparkle" style="top:44px;right:30px;width:12px;height:12px;animation-delay:.8s" aria-hidden="true"></span>
+            <span class="sparkle pink card-sparkle" style="bottom:88px;left:24px;width:11px;height:11px;animation-delay:1.4s" aria-hidden="true"></span>
+            <span class="sparkle card-sparkle" style="bottom:40px;right:38px;animation-delay:.4s" aria-hidden="true"></span>
+            <span class="sparkle card-sparkle" style="top:52%;right:18px;width:11px;height:11px;animation-delay:1.9s" aria-hidden="true"></span>
+            <span class="sparkle pink card-sparkle" style="top:38%;left:16px;width:10px;height:10px;animation-delay:1.1s" aria-hidden="true"></span>
+
+            <h1 class="reveal" data-step="title">Selamat Ulang Tahun, Nadya.</h1>
+            <svg class="flourish reveal" data-step="flourish" viewBox="0 0 184 16" aria-hidden="true">
+              <path class="fl-line" d="M4 9 C48 3, 72 13, 88 8 M96 8 C112 13, 138 3, 180 8" />
+              <path class="fl-heart" d="M92 13.2C88.6 10.6 86.4 8.7 86.4 6.4 86.4 4.9 87.6 3.8 89 3.8c1.2 0 2.3.7 3 1.7.7-1 1.8-1.7 3-1.7 1.4 0 2.6 1.1 2.6 2.6 0 2.3-2.2 4.2-5.6 6.8Z" />
+            </svg>
+            <p>
+              <span class="line reveal" data-step="line1">Semoga tahun ini kamu makin sehat,</span>
+              <span class="line reveal" data-step="line2">makin pinter,</span>
+              <span class="line reveal" data-step="line3">dan makin dekat sama cita-citamu.</span>
+            </p>
+            <p class="punchline reveal" data-step="punchline">Hadiahnya kecil, doanya yang besar.</p>
+            <div class="divider reveal" data-step="divider" aria-hidden="true">✿</div>
+            <p class="sign reveal" data-step="sign">— teman kelasmu yang paling tengil</p>
+            <button class="replay-btn reveal" id="replayBtn" type="button" data-step="replay">↺&nbsp; Putar ulang</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="petals" aria-hidden="true"></div>
+    <div id="burst" aria-hidden="true"></div>
+
+    <script>
+      (function () {
+        var openBtn = document.getElementById("openBtn");
+        var tapHint = document.getElementById("tapHint");
+        var replayBtn = document.getElementById("replayBtn");
+        var card = document.getElementById("card");
+        var cardInner = document.getElementById("cardInner");
+        var lake = document.getElementById("lake");
+        var petalsBack = document.getElementById("petals-back");
+        var petalsFront = document.getElementById("petals");
+        var burstBox = document.getElementById("burst");
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var playing = false;
+        var timers = [];
+        var COLORS = ["#ffb7d1", "#f78fb8", "#ffd3e4", "#ffe0c2", "#f6c177", "#e3d7ff"];
+
+        // Sakura petals in two depth layers: small blurred ones drift behind
+        // the card, bigger ones float in front. They start in stage 2.
+        function buildPetals(box, count, far) {
+          for (var i = 0; i < count; i++) {
+            var p = document.createElement("span");
+            var size = far ? 5 + Math.random() * 7 : 11 + Math.random() * 12;
+            var tone = Math.random();
+            p.className = "petal" + (far ? " far" : "") +
+              (tone < 0.4 ? " pale" : tone > 0.85 ? " deep" : "");
+            p.style.left = Math.random() * 100 + "vw";
+            p.style.width = size + "px";
+            p.style.height = size * 0.82 + "px";
+            p.style.setProperty("--sway", (Math.random() * (far ? 60 : 110) - (far ? 30 : 55)) + "px");
+            p.style.setProperty("--peak", far ? 0.55 : 0.85);
+            p.style.animationDuration = (far ? 11 + Math.random() * 6 : 7.5 + Math.random() * 5) + "s";
+            p.style.animationDelay = (Math.random() * 5) + "s";
+            box.appendChild(p);
+          }
+        }
+        buildPetals(petalsBack, 34, true);
+        buildPetals(petalsFront, 18, false);
+
+        function later(ms, fn) {
+          timers.push(setTimeout(fn, reduced ? 0 : ms));
+        }
+
+        function show(step) {
+          var el = card.querySelector('[data-step="' + step + '"]');
+          if (el) el.classList.add("show");
+        }
+
+        // Finale: a small burst of pastel petals, dots, and stars.
+        function burst() {
+          if (reduced) return;
+          var rect = cardInner.getBoundingClientRect();
+          var cx = rect.left + rect.width / 2;
+          var cy = rect.top + rect.height * 0.34;
+          for (var i = 0; i < 46; i++) {
+            var p = document.createElement("span");
+            var kind = Math.random();
+            var size = kind < 0.55 ? 9 + Math.random() * 9
+                     : kind < 0.8 ? 5 + Math.random() * 5
+                     : 10 + Math.random() * 8;
+            p.className = "burst-p " + (kind < 0.55 ? "petal-shape" : kind < 0.8 ? "dot-shape" : "star-shape");
+            p.style.left = cx + "px";
+            p.style.top = cy + "px";
+            p.style.width = size + "px";
+            p.style.height = (kind < 0.55 ? size * 0.82 : size) + "px";
+            p.style.background = COLORS[Math.floor(Math.random() * COLORS.length)];
+            var angle = Math.random() * Math.PI * 2;
+            var dist = 95 + Math.random() * 185;
+            var dx = Math.cos(angle) * dist;
+            var dy = Math.sin(angle) * dist * 0.72 - 55;
+            p.style.setProperty("--mx", dx * 0.72 + "px");
+            p.style.setProperty("--my", dy + "px");
+            p.style.setProperty("--ex", dx + "px");
+            p.style.setProperty("--ey", dy + 150 + Math.random() * 60 + "px");
+            p.style.setProperty("--rot", (Math.random() * 540 - 270) + "deg");
+            p.style.setProperty("--dur", 2.3 + Math.random() * 0.9 + "s");
+            burstBox.appendChild(p);
+          }
+          setTimeout(function () { burstBox.innerHTML = ""; }, 3400);
+        }
+
+        // The slow, cinematic opening — about thirteen seconds end to end.
+        function play() {
+          if (playing) return;
+          playing = true;
+          openBtn.setAttribute("aria-expanded", "true");
+
+          // Stage 1: the seal lets go, the flap opens, the letter rises.
+          document.body.classList.add("opening");
+
+          // Stage 2: sakura petals start drifting down in layers, then the
+          // lake fades in along the bottom with the trees' reflections.
+          later(2300, function () {
+            document.body.classList.add("petals");
+          });
+          later(3100, function () {
+            document.body.classList.add("lake");
+          });
+
+          // Stage 3: the envelope fades away and the empty card floats in.
+          later(4300, function () {
+            document.body.classList.add("opened");
+            card.setAttribute("aria-hidden", "false");
+            openBtn.setAttribute("tabindex", "-1");
+          });
+
+          // Stage 4: the title is written out, its flourish drawn, then the
+          // prayer arrives one line at a time.
+          later(5500, function () { show("title"); });
+          later(6600, function () { show("flourish"); });
+          later(7500, function () { show("line1"); });
+          later(8500, function () { show("line2"); });
+          later(9500, function () { show("line3"); });
+
+          // Stage 5: the punchline, a burst of petals and sparkles, then
+          // the divider, signature, and replay button.
+          later(10900, function () { show("punchline"); });
+          later(11700, function () {
+            document.body.classList.add("celebrate");
+            burst();
+          });
+          later(12100, function () { show("divider"); show("sign"); });
+          later(13100, function () {
+            show("replay");
+            playing = false;
+          });
+        }
+
+        function reset() {
+          timers.forEach(clearTimeout);
+          timers = [];
+          playing = false;
+          document.body.classList.remove("opening", "petals", "lake", "opened", "celebrate");
+          card.setAttribute("aria-hidden", "true");
+          openBtn.removeAttribute("tabindex");
+          openBtn.setAttribute("aria-expanded", "false");
+          burstBox.innerHTML = "";
+          var ripples = lake.querySelectorAll(".touch-ripple, .lake-spark");
+          for (var k = 0; k < ripples.length; k++) ripples[k].remove();
+          var shown = card.querySelectorAll(".reveal.show");
+          for (var j = 0; j < shown.length; j++) shown[j].classList.remove("show");
+          // Restart the petal animations from the top on the next play.
+          void document.body.offsetWidth;
+        }
+
+        openBtn.addEventListener("click", play);
+        tapHint.addEventListener("click", play);
+
+        replayBtn.addEventListener("click", function () {
+          reset();
+          // Let the envelope seal itself again, then it opens once more.
+          later(2000, play);
+        });
+
+        // Tapping the lake sends a ripple and a few sparkles across it.
+        lake.addEventListener("pointerdown", function (e) {
+          var rect = lake.getBoundingClientRect();
+          var x = e.clientX - rect.left;
+          var y = e.clientY - rect.top;
+          for (var i = 0; i < 2; i++) {
+            var r = document.createElement("span");
+            r.className = "touch-ripple" + (i ? " second" : "");
+            r.style.left = x + "px";
+            r.style.top = y + "px";
+            lake.appendChild(r);
+            (function (el) { setTimeout(function () { el.remove(); }, 2000); })(r);
+          }
+          if (!reduced) {
+            for (var s = 0; s < 6; s++) {
+              var dot = document.createElement("span");
+              dot.className = "lake-spark";
+              dot.style.left = x + "px";
+              dot.style.top = y + "px";
+              var a = Math.random() * Math.PI * 2;
+              var d = 26 + Math.random() * 46;
+              dot.style.setProperty("--sx", Math.cos(a) * d + "px");
+              dot.style.setProperty("--sy", Math.sin(a) * d * 0.45 - 8 + "px");
+              lake.appendChild(dot);
+              (function (el) { setTimeout(function () { el.remove(); }, 1300); })(dot);
+            }
+          }
+        });
+
+        // Tapping the card shakes loose a few extra petals.
+        cardInner.addEventListener("pointerdown", function (e) {
+          if (e.target.closest("button")) return;
+          if (reduced) return;
+          for (var i = 0; i < 9; i++) {
+            var p = document.createElement("span");
+            var size = 9 + Math.random() * 9;
+            p.className = "tap-petal";
+            p.style.left = e.clientX + (Math.random() * 36 - 18) + "px";
+            p.style.top = e.clientY + (Math.random() * 20 - 10) + "px";
+            p.style.width = size + "px";
+            p.style.height = size * 0.82 + "px";
+            p.style.background = "linear-gradient(135deg, #ffd3e4, " +
+              COLORS[Math.floor(Math.random() * 3)] + ")";
+            p.style.setProperty("--sway", (Math.random() * 90 - 45) + "px");
+            p.style.setProperty("--drop", 110 + Math.random() * 110 + "px");
+            p.style.setProperty("--rot", (Math.random() * 420 - 210) + "deg");
+            burstBox.appendChild(p);
+            (function (el) { setTimeout(function () { el.remove(); }, 2600); })(p);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
